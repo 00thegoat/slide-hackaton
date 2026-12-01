@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elo Zero — Desafio 09 · Projeto de Inovação CEUB</title>
+<meta name="description" content="Elo Zero: inclusão digital e segurança online. Apresentação do Desafio 09 — Projeto de Inovação CEUB.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F54D9'/%3E%3Cg transform='translate(4 4)' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#070B1A;overflow:hidden;font-family:'DM Sans',system-ui,sans-serif}
+  #viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;width:1920px;height:1080px;flex-shrink:0;transform-origin:center center;overflow:hidden;border-radius:6px;box-shadow:0 30px 120px rgba(0,0,0,.5)}
+  .slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .7s ease, visibility 0s linear .7s, transform .9s cubic-bezier(.2,.7,.2,1);transform:scale(1.015)}
+  .slide.active{opacity:1;visibility:visible;transition:opacity .7s ease, visibility 0s, transform .9s cubic-bezier(.2,.7,.2,1);transform:none;z-index:2}
+  .slide.leaving{transform:scale(.985)}
+
+  /* entrance animations */
+  [data-a]{opacity:0;transform:translateY(44px);transition:opacity .8s ease, transform 1s cubic-bezier(.16,.84,.24,1);transition-delay:0s}
+  .slide.active [data-a]{opacity:1;transform:none;transition-delay:calc(.15s + var(--i) * .09s)}
+  img[data-a]{transform:scale(1.08);clip-path:inset(8% 8% 8% 8% round 48px)}
+  .slide.active img[data-a]{transform:none;clip-path:inset(0 0 0 0 round 0);transition:opacity .9s ease, transform 1.4s cubic-bezier(.16,.84,.24,1), clip-path 1.2s cubic-bezier(.16,.84,.24,1);transition-delay:calc(.1s + var(--i) * .09s)}
+
+  /* floating blobs */
+  .blob{animation:float 14s ease-in-out infinite alternate}
+  .blob:nth-of-type(2){animation-duration:18s;animation-direction:alternate-reverse}
+  .blob:nth-of-type(3){animation-duration:11s}
+  @keyframes float{0%{transform:translate(0,0) scale(1)}50%{transform:translate(60px,30px) scale(1.08)}100%{transform:translate(-40px,50px) scale(.96)}}
+
+  .next-btn{cursor:pointer;transition:transform .25s ease, filter .25s ease}
+  .next-btn:hover{transform:translateX(4px);filter:brightness(1.12)}
+  .next-btn:focus-visible{outline:3px solid #5ED6D2;outline-offset:4px}
+  a[data-noop],a[data-link]{transition:transform .25s ease, filter .25s ease}
+  a[data-noop]:hover,a[data-link]:hover{transform:translateY(-3px);filter:brightness(1.1)}
+
+  /* chrome */
+  #progress{position:fixed;left:0;bottom:0;height:4px;background:linear-gradient(90deg,#2F54D9,#5ED6D2);width:0;transition:width .6s cubic-bezier(.2,.7,.2,1);z-index:10}
+  #hud{position:fixed;right:20px;bottom:16px;display:flex;gap:8px;align-items:center;z-index:10;opacity:0;transition:opacity .4s ease}
+  body.show-hud #hud{opacity:1}
+  #hud button{appearance:none;border:0;background:rgba(14,21,48,.82);color:#fff;font:600 14px 'DM Sans',sans-serif;height:40px;min-width:40px;padding:0 14px;border-radius:999px;cursor:pointer;backdrop-filter:blur(8px)}
+  #hud button:hover{background:#2F54D9}
+  #hud button:focus-visible{outline:2px solid #5ED6D2;outline-offset:2px}
+  #counter{color:#fff;background:rgba(14,21,48,.82);height:40px;display:flex;align-items:center;padding:0 16px;border-radius:999px;font:600 14px 'DM Sans',sans-serif;backdrop-filter:blur(8px)}
+  #hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);color:#fff;background:rgba(14,21,48,.82);padding:10px 18px;border-radius:999px;font:500 14px 'DM Sans',sans-serif;z-index:10;transition:opacity .6s ease;pointer-events:none}
+  #hint.hide{opacity:0}
+
+  @media (prefers-reduced-motion: reduce){
+    [data-a],img[data-a],.slide,.slide.active [data-a]{transition:opacity .3s ease !important;transform:none !important;clip-path:none !important}
+    .blob{animation:none}
+  }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+<section class="slide" aria-label="Elo Zero — Capa" data-idx="0"><div class="slide-root" style="width: 1920px; height: 1080px; box-sizing: border-box; position: relative; overflow: hidden; background: #FFFFFF; font-family: 'DM Sans', system-ui, sans-serif; color: #16213E">
+<div aria-hidden="true" class="blob" style="position: absolute; left: 640px; top: -420px; width: 1100px; height: 760px; border-radius: 50%; background: radial-gradient(closest-side, #1E3BA8 0%, #2F54D9 35%, rgba(47,84,217,0) 100%); filter: blur(60px); opacity: 0.85"></div>
+<div aria-hidden="true" class="blob" style="position: absolute; left: 1240px; top: -300px; width: 900px; height: 700px; border-radius: 50%; background: radial-gradient(closest-side, #5ED6D2 0%, rgba(94,214,210,0.55) 45%, rgba(94,214,210,0) 100%); filter: blur(50px); opacity: 0.9"></div>
+<div aria-hidden="true" class="blob" style="position: absolute; left: 60px; top: 960px; width: 700px; height: 300px; border-radius: 50%; background: radial-gradient(closest-side, rgba(47,84,217,0.55) 0%, rgba(94,214,210,0.35) 55%, rgba(94,214,210,0) 100%); filter: blur(40px)"></div>
+<div style="position: relative; height: 100%; box-sizing: border-box; padding: 64px 96px 72px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 16px">
+<div style="width: 60px; height: 60px; border-radius: 16px; background: #2F54D9; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="32" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="32"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+</div>
+<div style="font-size: 34px; letter-spacing: -0.01em"><span style="font-weight: 700">ELO</span> <span style="font-weight: 400">ZERO</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 20px">
+<div data-a="1" style="background: #0E1530; color: #FFFFFF; font-size: 26px; font-weight: 700; padding: 12px 32px; border-radius: 999px; --i: 0">Desafio 09</div>
+<div aria-label="Próximo slide" class="next-btn" role="button" style="width: 80px; height: 56px; border-radius: 999px; background: #2F54D9; display: flex; align-items: center; justify-content: center" tabindex="0">
+<svg aria-hidden="true" fill="none" height="30" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="30"><path d="M5 12h14"></path><path d="m13 5 7 7-7 7"></path></svg>
+</div>
+</div>
+</div>
+<div data-a="1" style="margin-top: 150px; font-size: 52px; font-weight: 700; letter-spacing: -0.02em; --i: 1">Projeto de Inovação CEUB</div>
+<div data-a="1" style="margin-top: 12px; font-size: 300px; line-height: 0.9; letter-spacing: -0.055em; margin-left: -12px; --i: 2"><span style="font-weight: 700">Elo</span> <span style="font-weight: 300; color: #2F54D9">Zero</span></div>
+<div data-a="1" style="margin-top: 40px; font-size: 40px; line-height: 1.25; color: #16213E; letter-spacing: -0.01em; --i: 3">A internet está ao seu alcance. <span style="color: #2F54D9; font-weight: 600">A autonomia também.</span></div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div data-a="1" style="font-size: 26px; color: #5A6480; --i: 4">Apresentado por</div>
+<div data-a="1" style="font-size: 32px; font-weight: 700; position: relative; --i: 5">Otavio Bueno, Cauã Habka, Antônio Coelho e Vitor Ferreira · Administração, UniCEUB</div>
+</div>
+<div style="height: 1px; background: #DDE2EE; width: 1440px"></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 24px; color: #5A6480">Desafio 09</div><div data-a="1" style="font-size: 28px; font-weight: 700; --i: 6">Habilidades digitais e proteção online</div></div>
+</div>
+</div>
+</div></section>
+<section class="slide" aria-label="O problema" data-idx="1"><div class="slide-root" style="width: 1920px; height: 1080px; box-sizing: border-box; position: relative; overflow: hidden; background: #0E1530; font-family: 'DM Sans', system-ui, sans-serif; color: #FFFFFF; padding: 64px 96px 72px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 16px">
+<div style="width: 60px; height: 60px; border-radius: 16px; background: #2F54D9; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="32" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="32"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+</div>
+<div style="font-size: 34px; letter-spacing: -0.01em"><span style="font-weight: 700">ELO</span> <span style="font-weight: 400">ZERO</span></div>
+</div>
+<div aria-label="Próximo slide" class="next-btn" role="button" style="width: 80px; height: 56px; border-radius: 999px; background: #2F54D9; display: flex; align-items: center; justify-content: center" tabindex="0">
+<svg aria-hidden="true" fill="none" height="30" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="30"><path d="M5 12h14"></path><path d="m13 5 7 7-7 7"></path></svg>
+</div>
+</div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 96px">
+<div style="display: flex; flex-direction: column; gap: 32px">
+<div data-a="1" style="font-size: 26px; font-weight: 600; letter-spacing: 0.12em; color: #8FA8FF; --i: 0">O PROBLEMA</div>
+<div data-a="1" style="font-size: 136px; font-weight: 500; line-height: 0.98; letter-spacing: -0.05em; --i: 1">Conectado<br/>não é o mesmo<br/>que <span style="color: #6F8CFF">protegido.</span></div>
+</div>
+<div style="width: 640px; flex-shrink: 0; display: flex; flex-direction: column; gap: 56px">
+<img alt="Mulher madura usando o celular com ajuda de uma jovem" data-a="1" src="hero.jpg" style="width: 640px; height: 380px; object-fit: cover; object-position: 40% 30%; border-radius: 40px; display: block; --i: 2"/>
+<div data-a="1" style="font-size: 32px; line-height: 1.45; color: rgba(255,255,255,0.86); --i: 3">Usar mais a internet não significa saber se proteger. Muita gente já usa celular, PIX e serviços digitais — mas sem segurança nem autonomia. Fica exposta a golpes e dependente de outras pessoas.</div>
+</div>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 24px; color: rgba(255,255,255,0.7)">
+<div>Elo Zero · Desafio 09</div>
+<div><span style="font-weight: 700; color: #FFFFFF">Página</span> 02</div>
+</div>
+</div></section>
+<section class="slide" aria-label="O contexto em números" data-idx="2"><div class="slide-root" style="width: 1920px; height: 1080px; box-sizing: border-box; background: #F3F6FD; font-family: 'DM Sans', system-ui, sans-serif; color: #16213E; padding: 64px 96px 72px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 16px">
+<div style="width: 60px; height: 60px; border-radius: 16px; background: #2F54D9; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="32" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="32"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+</div>
+<div style="font-size: 34px; letter-spacing: -0.01em"><span style="font-weight: 700">ELO</span> <span style="font-weight: 400">ZERO</span></div>
+</div>
+<div aria-label="Próximo slide" class="next-btn" role="button" style="width: 80px; height: 56px; border-radius: 999px; background: #2F54D9; display: flex; align-items: center; justify-content: center" tabindex="0">
+<svg aria-hidden="true" fill="none" height="30" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="30"><path d="M5 12h14"></path><path d="m13 5 7 7-7 7"></path></svg>
+</div>
+</div>
+<div style="margin-top: 44px; display: flex; align-items: flex-end; justify-content: space-between; gap: 64px">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div data-a="1" style="font-size: 26px; font-weight: 600; letter-spacing: 0.12em; color: #2F54D9; --i: 0">O CONTEXTO EM NÚMEROS</div>
+<div data-a="1" style="font-size: 100px; font-weight: 500; line-height: 1; letter-spacing: -0.05em; --i: 1">O acesso chegou. <span style="color: #2F54D9">O uso, não.</span></div>
+</div>
+</div>
+<div data-a="1" style="margin-top: 20px; font-size: 30px; line-height: 1.4; color: #4A5470; --i: 2">O acesso já não é o gargalo. O problema é que o uso é desigual.</div>
+<div style="margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px">
+<div data-a="1" style="background: #FFFFFF; border-radius: 40px; padding: 44px; display: flex; flex-direction: column; gap: 12px; height: 340px; box-sizing: border-box; --i: 3">
+<div style="font-size: 140px; font-weight: 600; letter-spacing: -0.05em; line-height: 1; color: #2F54D9">86%</div>
+<div style="margin-top: auto; font-size: 30px; font-weight: 700; line-height: 1.25">das casas no Brasil têm internet</div>
+<div style="font-size: 20px; color: #4A5470">Fonte: TIC Domicílios</div>
+</div>
+<div data-a="1" style="background: #2F54D9; color: #FFFFFF; border-radius: 40px; padding: 44px; display: flex; flex-direction: column; gap: 16px; height: 340px; box-sizing: border-box; --i: 4">
+<div style="font-size: 30px; font-weight: 700; line-height: 1.25">Quem usa IA generativa</div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; font-size: 24px; font-weight: 600"><span>Classe A</span><span>69%</span></div>
+<div style="height: 22px; border-radius: 999px; background: rgba(255,255,255,0.2)"><div style="width: 69%; height: 22px; border-radius: 999px; background: #FFFFFF"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; font-size: 24px; font-weight: 600"><span>Classes D/E</span><span>16%</span></div>
+<div style="height: 22px; border-radius: 999px; background: rgba(255,255,255,0.2)"><div style="width: 16%; height: 22px; border-radius: 999px; background: #5ED6D2"></div></div>
+</div>
+<div style="font-size: 20px; color: rgba(255,255,255,0.88)">Fonte: TIC Domicílios</div>
+</div>
+<div data-a="1" style="background: #0E1530; color: #FFFFFF; border-radius: 40px; padding: 44px; display: flex; flex-direction: column; gap: 12px; height: 340px; box-sizing: border-box; --i: 5">
+<div style="font-size: 140px; font-weight: 600; letter-spacing: -0.05em; line-height: 1">64 mi</div>
+<div style="margin-top: auto; font-size: 30px; font-weight: 700; line-height: 1.25">de pessoas ficaram sem dados no celular em 3 meses</div>
+</div>
+</div>
+<div style="margin-top: 40px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px">
+<div style="display: flex; gap: 18px; align-items: flex-start">
+<svg aria-hidden="true" fill="none" height="44" stroke="#2F54D9" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" style="flex-shrink: 0" viewbox="0 0 24 24" width="44"><path d="M3 21h18"></path><path d="M5 21V10"></path><path d="M19 21V10"></path><path d="M9 21v-7"></path><path d="M15 21v-7"></path><path d="M2 10 12 3l10 7z"></path></svg>
+<div data-a="1" style="font-size: 26px; line-height: 1.35; font-weight: 600; --i: 6">Serviços essenciais migraram para o digital: GOV.BR, PIX e outros.</div>
+</div>
+<div style="display: flex; gap: 18px; align-items: flex-start">
+<svg aria-hidden="true" fill="none" height="44" stroke="#2F54D9" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" style="flex-shrink: 0" viewbox="0 0 24 24" width="44"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path><path d="M11 8v3"></path><path d="M11 14h.01"></path></svg>
+<div data-a="1" style="font-size: 26px; line-height: 1.35; font-weight: 600; --i: 7">Os gestores não sabem onde estão as maiores lacunas.</div>
+</div>
+<div style="display: flex; gap: 18px; align-items: flex-start">
+<svg aria-hidden="true" fill="none" height="44" stroke="#1E8A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" style="flex-shrink: 0" viewbox="0 0 24 24" width="44"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6"></path><path d="M12 17h.01"></path></svg>
+<div data-a="1" style="font-size: 26px; line-height: 1.35; font-weight: 600; --i: 8">Não existe uma ferramenta simples que pergunte qual é a barreira da pessoa.</div>
+</div>
+</div>
+<div style="margin-top: auto; display: flex; justify-content: space-between; font-size: 24px; color: #5A6480">
+<div>Elo Zero · Desafio 09</div>
+<div><span style="font-weight: 700; color: #16213E">Página</span> 03</div>
+</div>
+</div></section>
+<section class="slide" aria-label="O que trava a vida digital" data-idx="3"><div class="slide-root" style="width: 1920px; height: 1080px; box-sizing: border-box; background: #FFFFFF; font-family: 'DM Sans', system-ui, sans-serif; color: #16213E; padding: 64px 96px 72px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 16px">
+<div style="width: 60px; height: 60px; border-radius: 16px; background: #2F54D9; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="32" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="32"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+</div>
+<div style="font-size: 34px; letter-spacing: -0.01em"><span style="font-weight: 700">ELO</span> <span style="font-weight: 400">ZERO</span></div>
+</div>
+<div aria-label="Próximo slide" class="next-btn" role="button" style="width: 80px; height: 56px; border-radius: 999px; background: #2F54D9; display: flex; align-items: center; justify-content: center" tabindex="0">
+<svg aria-hidden="true" fill="none" height="30" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="30"><path d="M5 12h14"></path><path d="m13 5 7 7-7 7"></path></svg>
+</div>
+</div>
+<div data-a="1" style="margin-top: 72px; font-size: 128px; font-weight: 500; line-height: 0.98; letter-spacing: -0.05em; --i: 0">O que trava a<br/>vida digital hoje</div>
+<div style="margin-top: 64px; flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px">
+<div data-a="1" style="background: #2F54D9; color: #FFFFFF; border-radius: 40px; padding: 48px; display: flex; flex-direction: column; --i: 1">
+<div style="font-size: 120px; font-weight: 600; letter-spacing: -0.05em; line-height: 1">01.</div>
+<div style="margin-top: auto; font-size: 38px; font-weight: 700; line-height: 1.15">Uso sem proteção</div>
+<div style="margin-top: 16px; font-size: 26px; line-height: 1.45; color: rgba(255,255,255,0.92)">A pessoa já usa PIX e aplicativos, mas não sabe reconhecer um golpe — e fica exposta.</div>
+</div>
+<div data-a="1" style="background: #0E1530; color: #FFFFFF; border-radius: 40px; padding: 48px; display: flex; flex-direction: column; --i: 2">
+<div style="font-size: 120px; font-weight: 600; letter-spacing: -0.05em; line-height: 1">02.</div>
+<div style="margin-top: auto; font-size: 38px; font-weight: 700; line-height: 1.15">Dependência de alguém</div>
+<div style="margin-top: 16px; font-size: 26px; line-height: 1.45; color: rgba(255,255,255,0.82)">Para acessar o GOV.BR ou fazer uma transferência, precisa pedir ajuda a filhos, netos ou vizinhos.</div>
+</div>
+<div data-a="1" style="background: #F1F4FB; color: #16213E; border-radius: 40px; padding: 48px; display: flex; flex-direction: column; --i: 3">
+<div style="font-size: 120px; font-weight: 600; letter-spacing: -0.05em; line-height: 1">03.</div>
+<div style="margin-top: auto; font-size: 38px; font-weight: 700; line-height: 1.15">Medo de errar</div>
+<div style="margin-top: 16px; font-size: 26px; line-height: 1.45; color: #4A5470">Cursos genéricos não partem do que a pessoa já sabe. Sem confiança, ela evita tentar sozinha.</div>
+</div>
+</div>
+<div style="margin-top: 40px; display: flex; justify-content: space-between; font-size: 24px; color: #5A6480">
+<div>Elo Zero · Desafio 09</div>
+<div><span style="font-weight: 700; color: #16213E">Página</span> 04</div>
+</div>
+</div></section>
+<section class="slide" aria-label="Persona — Dona Maria" data-idx="4"><div class="slide-root" style="width: 1920px; height: 1080px; box-sizing: border-box; background: #F3F6FD; font-family: 'DM Sans', system-ui, sans-serif; color: #16213E; padding: 64px 96px 72px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 16px">
+<div style="width: 60px; height: 60px; border-radius: 16px; background: #2F54D9; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="32" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="32"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+</div>
+<div style="font-size: 34px; letter-spacing: -0.01em"><span style="font-weight: 700">ELO</span> <span style="font-weight: 400">ZERO</span></div>
+</div>
+<div aria-label="Próximo slide" class="next-btn" role="button" style="width: 80px; height: 56px; border-radius: 999px; background: #2F54D9; display: flex; align-items: center; justify-content: center" tabindex="0">
+<svg aria-hidden="true" fill="none" height="30" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="30"><path d="M5 12h14"></path><path d="m13 5 7 7-7 7"></path></svg>
+</div>
+</div>
+<div style="flex: 1; display: flex; align-items: center; gap: 96px">
+<div style="width: 700px; flex-shrink: 0; display: flex; flex-direction: column; gap: 30px">
+<div data-a="1" style="font-size: 26px; font-weight: 600; letter-spacing: 0.12em; color: #2F54D9; --i: 0">NOSSA PERSONA</div>
+<div data-a="1" style="font-size: 120px; font-weight: 500; line-height: 0.98; letter-spacing: -0.05em; --i: 1">Dona <span style="color: #2F54D9">Maria</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><span style="background: #FFFFFF; border: 1px solid #DDE2EE; border-radius: 999px; padding: 10px 22px; font-size: 24px; font-weight: 600; color: #16213E">52 anos</span><span style="background: #FFFFFF; border: 1px solid #DDE2EE; border-radius: 999px; padding: 10px 22px; font-size: 24px; font-weight: 600; color: #16213E">Diarista</span><span style="background: #FFFFFF; border: 1px solid #DDE2EE; border-radius: 999px; padding: 10px 22px; font-size: 24px; font-weight: 600; color: #16213E">Classe D</span><span style="background: #FFFFFF; border: 1px solid #DDE2EE; border-radius: 999px; padding: 10px 22px; font-size: 24px; font-weight: 600; color: #16213E">Periferia do DF</span></div>
+<div data-a="1" style="font-size: 30px; line-height: 1.45; color: #4A5470; --i: 2">Resolve a vida pelo celular, mas ainda depende de filhos, netos e vizinhos para usar o PIX e o GOV.BR — e sonha em fazer tudo sozinha, com segurança.</div>
+<div data-a="1" style="background: #FFFFFF; border-radius: 28px; padding: 32px 36px; display: flex; gap: 20px; align-items: flex-start; --i: 3">
+<svg aria-hidden="true" fill="#2F54D9" height="36" style="flex-shrink: 0; margin-top: 4px" viewbox="0 0 56 44" width="44"><path d="M0 44V26C0 11 7 2 21 0l2 7c-7 2-10 7-10 13h10v24H0zm33 0V26C33 11 40 2 54 0l2 7c-7 2-10 7-10 13h10v24H33z"></path></svg>
+<div style="font-size: 30px; line-height: 1.35; font-weight: 600; font-style: italic">Ainda bem que meu filho me ajuda, sozinha eu não sei.</div>
+</div>
+</div>
+<div style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px">
+<div data-a="1" style="background: #FFFFFF; color: #16213E; border-radius: 36px; padding: 44px; display: flex; flex-direction: column; gap: 12px; min-height: 300px; box-sizing: border-box; --i: 4">
+<div style="width: 80px; height: 80px; border-radius: 22px; background: #EAF0FF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" fill="none" height="44" stroke="#2F54D9" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="44"><rect height="20" rx="2.5" width="12" x="6" y="2"></rect><path d="M11 18h2"></path></svg></div>
+<div style="margin-top: auto; font-size: 32px; font-weight: 700; line-height: 1.2">Android simples e plano pré-pago</div>
+<div style="font-size: 24px; line-height: 1.4; color: #4A5470">Pouca memória, recarga em valores pequenos — e os dados acabam antes do fim do mês.</div>
+</div>
+<div data-a="1" style="background: #FFFFFF; color: #16213E; border-radius: 36px; padding: 44px; display: flex; flex-direction: column; gap: 12px; min-height: 300px; box-sizing: border-box; --i: 5">
+<div style="width: 80px; height: 80px; border-radius: 22px; background: #EAF0FF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" fill="none" height="44" stroke="#2F54D9" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="44"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M12 19.5h.01"></path><path d="M2 9a15 15 0 0 1 20 0"></path></svg></div>
+<div style="margin-top: auto; font-size: 32px; font-weight: 700; line-height: 1.2">Internet só pelo celular</div>
+<div style="font-size: 24px; line-height: 1.4; color: #4A5470">Sem computador em casa. Usa o Wi-Fi de parente, do comércio ou da praça.</div>
+</div>
+<div data-a="1" style="background: #0E1530; color: #FFFFFF; border-radius: 36px; padding: 44px; display: flex; flex-direction: column; gap: 12px; min-height: 300px; box-sizing: border-box; --i: 6">
+<div style="width: 80px; height: 80px; border-radius: 22px; background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" fill="none" height="44" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="44"><path d="M3 21h18"></path><path d="M5 21V10"></path><path d="M19 21V10"></path><path d="M9 21v-7"></path><path d="M15 21v-7"></path><path d="M2 10 12 3l10 7z"></path></svg></div>
+<div style="margin-top: auto; font-size: 32px; font-weight: 700; line-height: 1.2">Recebe benefício social</div>
+<div style="font-size: 24px; line-height: 1.4; color: rgba(255,255,255,0.8)">Precisa usar GOV.BR e PIX para acessar o que é dela — e enfrenta fila quando não consegue.</div>
+</div>
+<div data-a="1" style="background: #FFFFFF; color: #16213E; border-radius: 36px; padding: 44px; display: flex; flex-direction: column; gap: 12px; min-height: 300px; box-sizing: border-box; --i: 7">
+<div style="width: 80px; height: 80px; border-radius: 22px; background: #E6F4EC; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" fill="none" height="44" stroke="#1E8A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="44"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg></div>
+<div style="margin-top: auto; font-size: 32px; font-weight: 700; line-height: 1.2">Medo de golpe e de errar</div>
+<div style="font-size: 24px; line-height: 1.4; color: #4A5470">Vizinhos já caíram no golpe do PIX. Tem vergonha de pedir ajuda de novo.</div>
+</div>
+</div>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 24px; color: #5A6480">
+<div>Elo Zero · Desafio 09</div>
+<div><span style="font-weight: 700; color: #16213E">Página</span> 05</div>
+</div>
+</div></section>
+<section class="slide" aria-label="Nossa solução" data-idx="5"><div class="slide-root" style="width: 1920px; height: 1080px; box-sizing: border-box; background: #0E1530; font-family: 'DM Sans', system-ui, sans-serif; color: #FFFFFF; padding: 64px 96px 72px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 16px">
+<div style="width: 60px; height: 60px; border-radius: 16px; background: #2F54D9; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="32" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="32"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+</div>
+<div style="font-size: 34px; letter-spacing: -0.01em"><span style="font-weight: 700">ELO</span> <span style="font-weight: 400">ZERO</span></div>
+</div>
+<div aria-label="Próximo slide" class="next-btn" role="button" style="width: 80px; height: 56px; border-radius: 999px; background: #2F54D9; display: flex; align-items: center; justify-content: center" tabindex="0">
+<svg aria-hidden="true" fill="none" height="30" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="30"><path d="M5 12h14"></path><path d="m13 5 7 7-7 7"></path></svg>
+</div>
+</div>
+<div style="margin-top: 72px; display: flex; align-items: flex-end; justify-content: space-between; gap: 80px">
+<div data-a="1" style="font-size: 128px; font-weight: 500; line-height: 0.98; letter-spacing: -0.05em; --i: 0">Nossa solução,<br/><span style="color: #6F8CFF">passo a passo.</span></div>
+<div data-a="1" style="width: 560px; font-size: 28px; line-height: 1.45; color: rgba(255,255,255,0.82); padding-bottom: 12px; --i: 1">Descobrir qual é a barreira digital de cada pessoa e ensinar, no ritmo dela, a usar a tecnologia com mais segurança.</div>
+</div>
+<div style="margin-top: 64px; flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px">
+<div data-a="1" style="background: #1A2347; border-radius: 40px; padding: 52px; display: flex; flex-direction: column; gap: 20px; --i: 2">
+<svg aria-hidden="true" fill="none" height="72" stroke="#6F8CFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24" width="72"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.2"></circle></svg>
+<div style="margin-top: auto; font-size: 38px; font-weight: 700; line-height: 1.15">Diagnóstico personalizado</div>
+<div style="font-size: 26px; line-height: 1.45; color: rgba(255,255,255,0.78)">5 perguntas simples, sem certo ou errado, mostram de onde a pessoa parte.</div>
+</div>
+<div data-a="1" style="background: #1A2347; border-radius: 40px; padding: 52px; display: flex; flex-direction: column; gap: 20px; --i: 3">
+<svg aria-hidden="true" fill="none" height="72" stroke="#6F8CFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24" width="72"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path><path d="M9 11h.01"></path><path d="M12 11h.01"></path><path d="M15 11h.01"></path></svg>
+<div style="margin-top: auto; font-size: 38px; font-weight: 700; line-height: 1.15">Orientador “Elo”</div>
+<div style="font-size: 26px; line-height: 1.45; color: rgba(255,255,255,0.78)">Um orientador virtual paciente, que tira dúvidas a qualquer momento — sem julgamentos.</div>
+</div>
+<div data-a="1" style="background: #1A2347; border-radius: 40px; padding: 52px; display: flex; flex-direction: column; gap: 20px; --i: 4">
+<svg aria-hidden="true" fill="none" height="72" stroke="#6F8CFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24" width="72"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 15 4-4 3 3 5-6"></path></svg>
+<div style="margin-top: auto; font-size: 38px; font-weight: 700; line-height: 1.15">Trilhas práticas</div>
+<div style="font-size: 26px; line-height: 1.45; color: rgba(255,255,255,0.78)">Tarefas reais do dia a dia, com cada conquista acompanhada.</div>
+</div>
+</div>
+<div style="margin-top: 40px; display: flex; justify-content: space-between; font-size: 24px; color: rgba(255,255,255,0.7)">
+<div>Elo Zero · Desafio 09</div>
+<div><span style="font-weight: 700; color: #FFFFFF">Página</span> 06</div>
+</div>
+</div></section>
+<section class="slide" aria-label="A plataforma" data-idx="6"><div class="slide-root" style="width: 1920px; height: 1080px; box-sizing: border-box; position: relative; overflow: hidden; background: #0E1530; font-family: 'DM Sans', system-ui, sans-serif; color: #FFFFFF">
+<div aria-hidden="true" class="blob" style="position: absolute; left: 120px; top: 520px; width: 900px; height: 700px; border-radius: 50%; background: radial-gradient(closest-side, rgba(47,84,217,0.9) 0%, rgba(47,84,217,0.35) 55%, rgba(47,84,217,0) 100%); filter: blur(50px)"></div>
+<div aria-hidden="true" class="blob" style="position: absolute; left: 960px; top: 540px; width: 900px; height: 700px; border-radius: 50%; background: radial-gradient(closest-side, rgba(94,214,210,0.75) 0%, rgba(94,214,210,0.28) 55%, rgba(94,214,210,0) 100%); filter: blur(50px)"></div>
+<div style="position: absolute; left: 96px; right: 96px; top: 64px; display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 16px">
+<div style="width: 60px; height: 60px; border-radius: 16px; background: #2F54D9; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="32" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="32"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+</div>
+<div style="font-size: 34px; letter-spacing: -0.01em"><span style="font-weight: 700">ELO</span> <span style="font-weight: 400">ZERO</span></div>
+</div>
+<div aria-label="Próximo slide" class="next-btn" role="button" style="width: 80px; height: 56px; border-radius: 999px; background: #2F54D9; display: flex; align-items: center; justify-content: center" tabindex="0">
+<svg aria-hidden="true" fill="none" height="30" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="30"><path d="M5 12h14"></path><path d="m13 5 7 7-7 7"></path></svg>
+</div>
+</div>
+<div data-a="1" style="position: absolute; left: 0; right: 0; top: 160px; text-align: center; font-size: 112px; font-weight: 500; line-height: 1; letter-spacing: -0.05em; --i: 0">Apresentando o <span style="color: #6F8CFF">Elo Zero</span></div>
+<div style="position: absolute; left: 96px; top: 440px; width: 560px; display: flex; flex-direction: column; gap: 24px">
+<div data-a="1" style="font-size: 26px; font-weight: 600; letter-spacing: 0.12em; color: #8FA8FF; --i: 1">O PRODUTO</div>
+<div style="font-size: 34px; line-height: 1.4; color: rgba(255,255,255,0.92)">Uma plataforma web gratuita, pensada para o celular, que descobre as habilidades digitais de cada pessoa e a guia por trilhas curtas e práticas.</div>
+</div>
+<div style="position: absolute; left: 1300px; top: 440px; width: 524px; display: flex; flex-direction: column; gap: 16px">
+<div data-a="1" style="display: flex; align-items: center; gap: 16px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; padding: 18px 28px; font-size: 28px; font-weight: 600; --i: 2"><svg aria-hidden="true" fill="none" height="28" stroke="#5ED6D2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="28"><path d="M20 6 9 17l-5-5"></path></svg>Gratuito</div>
+<div data-a="1" style="display: flex; align-items: center; gap: 16px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; padding: 18px 28px; font-size: 28px; font-weight: 600; --i: 3"><svg aria-hidden="true" fill="none" height="28" stroke="#5ED6D2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="28"><rect height="10" rx="2" width="16" x="4" y="11"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Sem cadastro para começar</div>
+<div data-a="1" style="display: flex; align-items: center; gap: 16px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; padding: 18px 28px; font-size: 28px; font-weight: 600; --i: 4"><svg aria-hidden="true" fill="none" height="28" stroke="#5ED6D2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="28"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>No seu ritmo</div>
+<div data-a="1" style="display: flex; align-items: center; gap: 16px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; padding: 18px 28px; font-size: 28px; font-weight: 600; --i: 5"><svg aria-hidden="true" fill="none" height="28" stroke="#5ED6D2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="28"><rect height="20" rx="2.5" width="12" x="6" y="2"></rect><path d="M11 18h2"></path></svg>Feito para o celular</div>
+</div>
+<div data-a="1" style="position: absolute; left: 750px; top: 330px; width: 420px; height: 860px; box-sizing: border-box; border-radius: 64px; background: #05091A; padding: 14px; box-shadow: 0 40px 120px rgba(0,0,0,0.5); --i: 6">
+<div style="width: 100%; height: 100%; border-radius: 52px; background: #F7F9FE; overflow: hidden; position: relative; color: #16213E; display: flex; flex-direction: column; padding: 64px 28px 0; box-sizing: border-box; gap: 20px">
+<div style="position: absolute; left: 50%; top: 14px; width: 120px; height: 32px; margin-left: -60px; border-radius: 999px; background: #05091A"></div>
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 34px; height: 34px; border-radius: 10px; background: #2F54D9; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="20" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" viewbox="0 0 24 24" width="20"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+</div>
+<div style="font-size: 18px"><span style="font-weight: 700">ELO</span> ZERO</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; font-weight: 600; color: #2F54D9">Pergunta 1 de 5</div>
+<div style="height: 6px; border-radius: 999px; background: #DDE4F5"><div style="width: 20%; height: 6px; border-radius: 999px; background: #2F54D9"></div></div>
+</div>
+<div style="font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em">Como você acessa a internet?</div>
+<div style="font-size: 15px; color: #5A6480">Não existe resposta certa ou errada.</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="background: #FFFFFF; border: 1.5px solid #DDE2EE; border-radius: 16px; padding: 16px 18px; font-size: 17px; font-weight: 500">Wi-Fi em casa</div>
+<div style="background: #FFFFFF; border: 1.5px solid #DDE2EE; border-radius: 16px; padding: 16px 18px; font-size: 17px; font-weight: 500">Dados móveis</div>
+<div style="background: #EAF0FF; border: 2px solid #2F54D9; border-radius: 16px; padding: 16px 18px; font-size: 17px; font-weight: 700; color: #1E3BA8; display: flex; justify-content: space-between; align-items: center">Wi-Fi e dados móveis<svg aria-hidden="true" fill="none" height="20" stroke="#2F54D9" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" viewbox="0 0 24 24" width="20"><path d="M20 6 9 17l-5-5"></path></svg></div>
+<div style="background: #FFFFFF; border: 1.5px solid #DDE2EE; border-radius: 16px; padding: 16px 18px; font-size: 17px; font-weight: 500">Não tenho acesso frequente</div>
+</div>
+<div style="background: #2F54D9; color: #FFFFFF; border-radius: 16px; padding: 18px; text-align: center; font-size: 18px; font-weight: 700">Continuar</div>
+</div>
+</div>
+<div style="position: absolute; left: 96px; right: 96px; bottom: 64px; display: flex; justify-content: space-between; font-size: 24px; color: rgba(255,255,255,0.75)">
+<div>Elo Zero · Desafio 09</div>
+<div><span style="font-weight: 700; color: #FFFFFF">Página</span> 07</div>
+</div>
+</div></section>
+<section class="slide" aria-label="Como funciona" data-idx="7"><div class="slide-root" style="width: 1920px; height: 1080px; box-sizing: border-box; background: #FFFFFF; font-family: 'DM Sans', system-ui, sans-serif; color: #16213E; padding: 64px 96px 72px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 16px">
+<div style="width: 60px; height: 60px; border-radius: 16px; background: #2F54D9; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="32" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="32"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+</div>
+<div style="font-size: 34px; letter-spacing: -0.01em"><span style="font-weight: 700">ELO</span> <span style="font-weight: 400">ZERO</span></div>
+</div>
+<div aria-label="Próximo slide" class="next-btn" role="button" style="width: 80px; height: 56px; border-radius: 999px; background: #2F54D9; display: flex; align-items: center; justify-content: center" tabindex="0">
+<svg aria-hidden="true" fill="none" height="30" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="30"><path d="M5 12h14"></path><path d="m13 5 7 7-7 7"></path></svg>
+</div>
+</div>
+<div style="margin-top: 72px; display: flex; align-items: flex-end; justify-content: space-between">
+<div data-a="1" style="font-size: 128px; font-weight: 500; line-height: 0.98; letter-spacing: -0.05em; --i: 0">Como funciona</div>
+<div data-a="1" style="font-size: 40px; font-weight: 600; color: #2F54D9; padding-bottom: 14px; --i: 1">Em 3 passos</div>
+</div>
+<div style="margin-top: 96px; position: relative">
+<div aria-hidden="true" style="position: absolute; left: 48px; right: 48px; top: 47px; height: 2px; background: repeating-linear-gradient(90deg, #2F54D9 0 14px, rgba(0,0,0,0) 14px 26px)"></div>
+<div style="position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 64px">
+<div style="display: flex; flex-direction: column; gap: 28px">
+<div data-a="1" style="width: 96px; height: 96px; border-radius: 50%; background: #2F54D9; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700; box-shadow: 0 0 0 12px #FFFFFF; --i: 2">1</div>
+<div data-a="1" style="font-size: 42px; font-weight: 700; line-height: 1.12; letter-spacing: -0.01em; --i: 3">Descubra seu ponto de partida</div>
+<div data-a="1" style="font-size: 27px; line-height: 1.45; color: #4A5470; --i: 4">Um autodiagnóstico de 5 perguntas simples, sem respostas certas ou erradas.</div>
+<div style="align-self: flex-start; background: #F1F4FB; border-radius: 16px; padding: 16px 22px; font-size: 22px; color: #16213E">“Como você acessa a internet?”</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 28px">
+<div data-a="1" style="width: 96px; height: 96px; border-radius: 50%; background: #0E1530; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700; box-shadow: 0 0 0 12px #FFFFFF; --i: 5">2</div>
+<div data-a="1" style="font-size: 42px; font-weight: 700; line-height: 1.12; letter-spacing: -0.01em; --i: 6">Conte com o Elo</div>
+<div data-a="1" style="font-size: 27px; line-height: 1.45; color: #4A5470; --i: 7">Um orientador paciente para tirar dúvidas a qualquer momento.</div>
+<div style="align-self: flex-start; background: #F1F4FB; border-radius: 16px; padding: 16px 22px; font-size: 22px; color: #16213E">“Conversar com o Elo”</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 28px">
+<div data-a="1" style="width: 96px; height: 96px; border-radius: 50%; background: #1E8A5A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700; box-shadow: 0 0 0 12px #FFFFFF; --i: 8">3</div>
+<div data-a="1" style="font-size: 42px; font-weight: 700; line-height: 1.12; letter-spacing: -0.01em; --i: 9">Aprenda fazendo</div>
+<div data-a="1" style="font-size: 27px; line-height: 1.45; color: #4A5470; --i: 10">Trilhas práticas com tarefas do dia a dia e acompanhamento de cada conquista.</div>
+<div style="align-self: flex-start; background: #F1F4FB; border-radius: 16px; padding: 16px 22px; font-size: 22px; color: #16213E">PIX · GOV.BR · Celular</div>
+</div>
+</div>
+</div>
+<div style="margin-top: auto; display: flex; justify-content: space-between; font-size: 24px; color: #5A6480">
+<div>Elo Zero · Desafio 09</div>
+<div><span style="font-weight: 700; color: #16213E">Página</span> 08</div>
+</div>
+</div></section>
+<section class="slide" aria-label="Trilhas" data-idx="8"><div class="slide-root" style="width: 1920px; height: 1080px; box-sizing: border-box; background: #F3F6FD; font-family: 'DM Sans', system-ui, sans-serif; color: #16213E; padding: 64px 96px 72px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 16px">
+<div style="width: 60px; height: 60px; border-radius: 16px; background: #2F54D9; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="32" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="32"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+</div>
+<div style="font-size: 34px; letter-spacing: -0.01em"><span style="font-weight: 700">ELO</span> <span style="font-weight: 400">ZERO</span></div>
+</div>
+<div aria-label="Próximo slide" class="next-btn" role="button" style="width: 80px; height: 56px; border-radius: 999px; background: #2F54D9; display: flex; align-items: center; justify-content: center" tabindex="0">
+<svg aria-hidden="true" fill="none" height="30" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="30"><path d="M5 12h14"></path><path d="m13 5 7 7-7 7"></path></svg>
+</div>
+</div>
+<div style="margin-top: 72px; display: flex; align-items: flex-end; justify-content: space-between; gap: 80px">
+<div data-a="1" style="font-size: 128px; font-weight: 500; line-height: 0.98; letter-spacing: -0.05em; --i: 0">Trilhas curtas,<br/>tarefas <span style="color: #2F54D9">reais.</span></div>
+<div data-a="1" style="width: 520px; font-size: 28px; line-height: 1.45; color: #4A5470; padding-bottom: 12px; --i: 1">Cada trilha leva de 15 a 18 minutos e está ligada a algo que a pessoa precisa fazer de verdade.</div>
+</div>
+<div style="margin-top: 64px; flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px">
+<div data-a="1" style="background: #FFFFFF; border-radius: 40px; padding: 48px; display: flex; flex-direction: column; gap: 20px; --i: 2">
+<div style="width: 88px; height: 88px; border-radius: 24px; background: #EAF0FF; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="48" stroke="#2F54D9" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="48"><rect height="20" rx="2.5" width="12" x="6" y="2"></rect><path d="M11 18h2"></path></svg>
+</div>
+<div style="margin-top: auto; font-size: 38px; font-weight: 700; line-height: 1.15">Primeiros passos digitais</div>
+<div style="font-size: 26px; line-height: 1.45; color: #4A5470">Confiança para usar o celular no dia a dia.</div>
+<div style="display: flex; gap: 12px; font-size: 22px; font-weight: 600"><span style="background: #F1F4FB; border-radius: 999px; padding: 10px 20px">15 min</span><span style="background: #F1F4FB; border-radius: 999px; padding: 10px 20px">5 etapas</span></div>
+</div>
+<div data-a="1" style="background: #FFFFFF; border-radius: 40px; padding: 48px; display: flex; flex-direction: column; gap: 20px; --i: 3">
+<div style="width: 88px; height: 88px; border-radius: 24px; background: #EAF0FF; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="48" stroke="#2F54D9" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="48"><path d="M3 21h18"></path><path d="M5 21V10"></path><path d="M19 21V10"></path><path d="M9 21v-7"></path><path d="M15 21v-7"></path><path d="M2 10 12 3l10 7z"></path></svg>
+</div>
+<div style="margin-top: auto; font-size: 38px; font-weight: 700; line-height: 1.15">GOV.BR sem complicação</div>
+<div style="font-size: 26px; line-height: 1.45; color: #4A5470">Encontrar e acessar serviços públicos.</div>
+<div style="display: flex; gap: 12px; font-size: 22px; font-weight: 600"><span style="background: #F1F4FB; border-radius: 999px; padding: 10px 20px">18 min</span><span style="background: #F1F4FB; border-radius: 999px; padding: 10px 20px">5 etapas</span></div>
+</div>
+<div data-a="1" style="background: #0E1530; color: #FFFFFF; border-radius: 40px; padding: 48px; display: flex; flex-direction: column; gap: 20px; --i: 4">
+<div style="width: 88px; height: 88px; border-radius: 24px; background: #1E8A5A; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="48" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="48"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+</div>
+<div style="margin-top: auto; font-size: 38px; font-weight: 700; line-height: 1.15">PIX com mais segurança</div>
+<div style="font-size: 26px; line-height: 1.45; color: rgba(255,255,255,0.8)">Reconhecer golpes e proteger o que é seu.</div>
+<div style="display: flex; gap: 12px; font-size: 22px; font-weight: 600"><span style="background: rgba(255,255,255,0.12); border-radius: 999px; padding: 10px 20px">15 min</span><span style="background: rgba(255,255,255,0.12); border-radius: 999px; padding: 10px 20px">5 etapas</span></div>
+</div>
+</div>
+<div style="margin-top: 40px; display: flex; justify-content: space-between; font-size: 24px; color: #5A6480">
+<div>Elo Zero · Desafio 09</div>
+<div><span style="font-weight: 700; color: #16213E">Página</span> 09</div>
+</div>
+</div></section>
+<section class="slide" aria-label="Encerramento" data-idx="9"><div class="slide-root" style="width: 1920px; height: 1080px; box-sizing: border-box; position: relative; overflow: hidden; background: #FFFFFF; font-family: 'DM Sans', system-ui, sans-serif; color: #16213E">
+<div aria-hidden="true" class="blob" style="position: absolute; left: -200px; top: 760px; width: 1000px; height: 600px; border-radius: 50%; background: radial-gradient(closest-side, rgba(47,84,217,0.75) 0%, rgba(94,214,210,0.4) 55%, rgba(94,214,210,0) 100%); filter: blur(50px)"></div>
+<div style="position: relative; height: 100%; box-sizing: border-box; padding: 64px 96px 72px; display: flex; gap: 80px">
+<div style="flex: 1; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 16px">
+<div style="width: 60px; height: 60px; border-radius: 16px; background: #2F54D9; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="32" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="32"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+</div>
+<div style="font-size: 34px; letter-spacing: -0.01em"><span style="font-weight: 700">ELO</span> <span style="font-weight: 400">ZERO</span></div>
+</div>
+<div data-a="1" style="margin-top: auto; font-size: 200px; font-weight: 500; line-height: 0.9; letter-spacing: -0.06em; margin-left: -8px; --i: 0">Obrigado<span style="color: #2F54D9">.</span></div>
+<div data-a="1" style="margin-top: 36px; font-size: 40px; line-height: 1.25; letter-spacing: -0.01em; --i: 1">A internet está ao seu alcance.<br/><span style="color: #2F54D9; font-weight: 600">A autonomia também.</span></div>
+<div style="margin-top: 56px; display: flex; flex-direction: column; gap: 16px"><a data-a="1" data-link="1" href="https://elozero.lovable.app" rel="noopener" style="align-self: flex-start; display: flex; align-items: center; gap: 16px; background: #2F54D9; color: #FFFFFF; text-decoration: none; border-radius: 16px; padding: 26px 36px; font-size: 30px; font-weight: 600; --i: 2" target="_blank">Descobrir minha barreira digital<svg aria-hidden="true" fill="none" height="30" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewbox="0 0 24 24" width="30"><path d="M5 12h14"></path><path d="m13 5 7 7-7 7"></path></svg></a><div style="font-size: 24px; color: #4A5470">Acesse: <span style="font-weight: 700; color: #2F54D9">elozero.lovable.app</span></div></div>
+<div style="margin-top: auto; display: flex; gap: 64px">
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 22px; color: #4A5470">Equipe · Administração, UniCEUB</div><div style="font-size: 24px; font-weight: 700">Otavio Bueno, Cauã Habka, Antônio Coelho e Vitor Ferreira</div></div>
+</div>
+</div>
+<div style="width: 760px; flex-shrink: 0; position: relative">
+<img alt="Mulher madura sorrindo enquanto aprende a usar o celular com uma jovem" data-a="1" src="hero.jpg" style="width: 760px; height: 944px; object-fit: cover; object-position: 45% 50%; border-radius: 48px; display: block; --i: 3"/>
+<div data-a="1" style="position: absolute; left: -56px; bottom: 56px; width: 480px; background: #FFFFFF; border-radius: 24px; padding: 28px 32px; display: flex; gap: 20px; align-items: center; box-shadow: 0 24px 60px rgba(14,21,48,0.18); --i: 4">
+<div style="width: 72px; height: 72px; border-radius: 50%; background: #E6F4EC; flex-shrink: 0; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" fill="none" height="36" stroke="#1E8A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="36"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"></path></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 24px; font-weight: 700">Você não precisa saber tudo.</div>
+<div style="font-size: 21px; color: #4A5470; line-height: 1.35">Precisa de alguém para começar junto.</div>
+</div>
+</div>
+</div>
+</div>
+</div></section>
+</div></div>
+<div id="progress"></div>
+<div id="hint">Use ← → ou clique para navegar · F para tela cheia</div>
+<div id="hud">
+  <button id="prev" aria-label="Slide anterior">←</button>
+  <div id="counter">1 / 10</div>
+  <button id="next" aria-label="Próximo slide">→</button>
+  <button id="fs" aria-label="Tela cheia">Tela cheia</button>
+</div>
+<script>
+(function(){
+  var stage=document.getElementById('stage');
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var total=slides.length, cur=-1;
+  var progress=document.getElementById('progress'), counter=document.getElementById('counter');
+
+  function fit(){
+    var s=Math.min(window.innerWidth/1920, window.innerHeight/1080);
+    stage.style.transform='scale('+s+')';
+  }
+  window.addEventListener('resize',fit); fit();
+
+  function go(n, fromHash){
+    n=Math.max(0,Math.min(total-1,n));
+    if(n===cur) return;
+    if(cur>=0){
+      var old=slides[cur];
+      old.classList.remove('active'); old.classList.add('leaving');
+      setTimeout(function(){old.classList.remove('leaving');},900);
+    }
+    cur=n;
+    // force restart of entrance animations
+    void slides[cur].offsetWidth;
+    slides[cur].classList.add('active');
+    progress.style.width=((cur+1)/total*100)+'%';
+    counter.textContent=(cur+1)+' / '+total;
+    if(!fromHash) history.replaceState(null,'','#'+(cur+1));
+  }
+  function next(){go(cur+1)} function prev(){go(cur-1)}
+
+  document.addEventListener('keydown',function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey) return;
+    var k=e.key;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();next();}
+    else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();prev();}
+    else if(k==='Home'){go(0)} else if(k==='End'){go(total-1)}
+    else if(k==='f'||k==='F'){toggleFs()}
+  });
+
+  document.getElementById('viewport').addEventListener('click',function(e){
+    if(e.target.closest('#hud')) return;
+    if(e.target.closest('a[data-noop]')){e.preventDefault(); return;}
+    if(e.target.closest('a[data-link]')) return;
+    if(e.target.closest('.next-btn')){next(); return;}
+    if(e.clientX < window.innerWidth*0.3) prev(); else next();
+  });
+  document.addEventListener('keydown',function(e){
+    if((e.key==='Enter'||e.key===' ') && document.activeElement && document.activeElement.classList.contains('next-btn')){e.preventDefault();}
+  },true);
+
+  var tx=null;
+  document.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(tx===null) return; var dx=e.changedTouches[0].clientX-tx; tx=null;
+    if(Math.abs(dx)>40){ dx<0?next():prev(); }
+  });
+
+  function toggleFs(){
+    if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||function(){}).call(document.documentElement); }
+    else { document.exitFullscreen(); }
+  }
+  document.getElementById('fs').addEventListener('click',function(e){e.stopPropagation();toggleFs()});
+  document.getElementById('next').addEventListener('click',function(e){e.stopPropagation();next()});
+  document.getElementById('prev').addEventListener('click',function(e){e.stopPropagation();prev()});
+
+  var hudT;
+  document.addEventListener('mousemove',function(){
+    document.body.classList.add('show-hud'); document.body.style.cursor='';
+    clearTimeout(hudT); hudT=setTimeout(function(){document.body.classList.remove('show-hud'); document.body.style.cursor='none';},2200);
+  });
+  setTimeout(function(){document.getElementById('hint').classList.add('hide')},3500);
+
+  window.addEventListener('hashchange',function(){var n=parseInt(location.hash.slice(1),10); if(n) go(n-1,true);});
+  var start=parseInt(location.hash.slice(1),10);
+  go(start?start-1:0,true);
+})();
+</script>
+</body>
+</html>
